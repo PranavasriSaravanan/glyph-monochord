@@ -38,6 +38,7 @@
     particles: [],
     rings: [],
     sentries: [],
+    windStrength: 0,
     waveAmp: 0,
     wavePhase: 0,
     draggingBridge: false,
@@ -116,6 +117,8 @@
       { x: 300, y: 292, minX: 210, maxX: 430, vx: 58, alert: 0, facing: 1 },
       { x: 660, y: 292, minX: 530, maxX: 750, vx: -58, alert: 0, facing: -1 },
     ];
+    // Eroding desert wind is active during Level 2 (index 1)
+    state.windStrength = index === 1 ? 1.0 : 0.0;
     state.waveAmp = 0;
     state.draggingBridge = false;
     state.draggingString = false;
@@ -401,6 +404,9 @@
       }
 
       p.vy += P.GRAVITY * dt;
+      if (state.windStrength > 0) {
+        p.vx += state.windStrength * 28 * dt;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 

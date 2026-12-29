@@ -252,6 +252,38 @@ class MonochordRenderer {
     ctx.restore();
   }
 
+  drawDesertWind(ctx, w, h, time, strength) {
+    if (!strength || strength <= 0) return;
+    ctx.save();
+
+    // Sweeping translucent wind ribbons
+    ctx.strokeStyle = `rgba(244, 212, 148, ${0.22 * strength})`;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 8; i++) {
+      const y = 75 + i * 62 + Math.sin(time * 1.4 + i) * 14;
+      const x = ((time * (210 + i * 28) + i * 180) % (w + 260)) - 180;
+      const len = 90 + (i % 3) * 45;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + len * 0.5, y - 8, x + len, y + 4);
+      ctx.stroke();
+    }
+
+    // Fast-moving eroding golden sand particles
+    for (let i = 0; i < 42; i++) {
+      const px = ((i * 97 + time * (260 + (i % 5) * 45)) % (w + 40)) - 20;
+      const py = (i * 53 + Math.sin(time * 3 + i) * 16) % h;
+      const size = 1.2 + (i % 3) * 0.8;
+      ctx.fillStyle = `rgba(235, 190, 112, ${0.35 + (i % 4) * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   drawSentries(ctx, sentries, time) {
     if (!sentries) return;
     for (const s of sentries) {
@@ -825,6 +857,9 @@ class MonochordRenderer {
       ctx.fill();
       ctx.restore();
     }
+
+    // Eroding desert wind effects (active during Level 2)
+    this.drawDesertWind(ctx, w, h, time, state.windStrength);
 
     // Smooth level transition fade
     if (state.fadeAlpha > 0.01) {
