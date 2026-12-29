@@ -1,0 +1,98 @@
+// Physics & wave helpers for G1406: Glyph Monochord
+window.MonochordPhysics = {
+  STRING_LEFT: 130,
+  STRING_RIGHT: 830,
+  STRING_Y: 475,
+  GRAVITY: 42, // Subtle acoustic drift upward is handled by initial velocity; light downward pull
+
+  getRatioById(id) {
+    return window.HARMONIC_RATIOS.find((r) => r.id === id) || window.HARMONIC_RATIOS[0];
+  },
+
+  snapBridge(t) {
+    let best = window.HARMONIC_RATIOS[0];
+    let bestDist = Infinity;
+    for (const r of window.HARMONIC_RATIOS) {
+      const d = Math.abs(t - r.bridgeT);
+      if (d < bestDist) {
+        bestDist = d;
+        best = r;
+      }
+    }
+    if (bestDist < 0.06) {
+      return best;
+    }
+    return best;
+  },
+
+  bridgeX(bridgeT) {
+    return this.STRING_LEFT + bridgeT * (this.STRING_RIGHT - this.STRING_LEFT);
+  },
+
+  createPulse(x, y, vx, vy, ratio) {
+    return {
+      x,
+      y,
+      vx,
+      vy,
+      radius: 10,
+      ratioId: ratio.id,
+      color: ratio.color,
+      mult: ratio.mult,
+      life: 6.0,
+      maxLife: 6.0,
+      bounces: 0,
+      trail: [],
+    };
+  },
+
+  reflectPointOffSegment(pulse, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return false;
+
+    let t = ((pulse.x - x1) * dx + (pulse.y - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+
+    const distX = pulse.x - cx;
+    const distY = pulse.y - cy;
+    const dist = Math.hypot(distX, distY);
+
+    const hitDist = pulse.radius + 5;
+    if (dist < hitDist && dist > 0.0001) {
+      const nx = distX / dist;
+      const ny = distY / dist;
+      const dot = pulse.vx * nx + pulse.vy * ny;
+      if (dot < 0) {
+        pulse.vx -= 2 * dot * nx;
+        pulse.vy -= 2 * dot * ny;
+        // Slight push out to avoid sticking
+        pulse.x = cx + nx * (hitDist + 1);
+        pulse.y = cy + ny * (hitDist + 1);
+        pulse.bounces += 1;
+        return true;
+      }
+    }
+    return false;
+  },
+
+  spawnParticles(list, x, y, color, count = 16, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      list.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.5 + Math.random() * 0.35,
+        maxLife: 0.85,
+        size: 2 + Math.random() * 3,
+        color,
+      });
+    }
+  },
+};

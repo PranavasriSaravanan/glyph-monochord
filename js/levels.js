@@ -1,0 +1,73 @@
+// Harmonic ratios and hand-crafted levels for G1406: Glyph Monochord
+window.HARMONIC_RATIOS = [
+  { id: "1:1", label: "1:1", name: "Root", mult: 1.0, bridgeT: 0.0, color: "#e0b86c" },
+  { id: "5:4", label: "5:4", name: "Third", mult: 1.25, bridgeT: 0.2, color: "#6ec1e4" },
+  { id: "4:3", label: "4:3", name: "Fourth", mult: 1.333, bridgeT: 0.25, color: "#8c9eff" },
+  { id: "3:2", label: "3:2", name: "Fifth", mult: 1.5, bridgeT: 0.333, color: "#52d1b2" },
+  { id: "2:1", label: "2:1", name: "Octave", mult: 2.0, bridgeT: 0.5, color: "#f28c6c" },
+];
+
+window.LEVELS = [
+  {
+    name: "First Resonance",
+    hint: "Pull down the golden string and release (or press Space) to awaken the 1:1 Root glyph.",
+    initialBridge: 0.0,
+    targets: [
+      { x: 480, y: 170, ratioId: "1:1", radius: 30 },
+    ],
+    mirrors: [],
+    walls: [],
+  },
+  {
+    name: "The Fifth",
+    hint: "Slide the brass bridge to 3:2 (Fifth) so the pulse matches the teal glyph.",
+    initialBridge: 0.0,
+    targets: [
+      { x: 480, y: 150, ratioId: "3:2", radius: 30 },
+    ],
+    mirrors: [],
+    walls: [],
+  },
+  {
+    name: "Angled Echo",
+    hint: "Tune to 4:3 (Fourth), then drag the bronze mirror to deflect the pulse into the glyph.",
+    initialBridge: 0.0,
+    targets: [
+      { x: 760, y: 185, ratioId: "4:3", radius: 30 },
+    ],
+    mirrors: [
+      { x: 480, y: 185, angle: 0.15, length: 130 },
+    ],
+    walls: [
+      { x1: 600, y1: 60, x2: 600, y2: 120 },
+    ],
+  },
+  {
+    name: "Dual Harmonic",
+    hint: "Two glyphs await: strike the 1:1 Root above, then tune to 2:1 Octave and bounce it right.",
+    initialBridge: 0.0,
+    targets: [
+      { x: 310, y: 170, ratioId: "1:1", radius: 28 },
+      { x: 740, y: 190, ratioId: "2:1", radius: 28 },
+    ],
+    mirrors: [
+      { x: 520, y: 190, angle: -0.55, length: 125 },
+    ],
+    walls: [],
+  },
+  {
+    name: "Grand Monochord",
+    hint: "Master the chamber: awaken 5:4, 3:2, and 2:1 glyphs using both acoustic mirrors.",
+    initialBridge: 0.2,
+    targets: [
+      { x: 200, y: 165, ratioId: "5:4", radius: 26 },
+      { x: 480, y: 115, ratioId: "3:2", radius: 26 },
+      { x: 760, y: 175, ratioId: "2:1", radius: 26 },
+    ],
+    mirrors: [
+      { x: 340, y: 265, angle: 0.48, length: 115 },
+      { x: 640, y: 265, angle: -0.48, length: 115 },
+    ],
+    walls: [],
+  },
+];

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1406: Glyph Monochord</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="badge">G1406</span>
+        <h1>Glyph Monochord</h1>
+      </div>
+
+      <div class="hud-center">
+        <div class="stat-pill">
+          <span class="label">LEVEL</span>
+          <span id="hud-level" class="value">1 / 5</span>
+        </div>
+        <div class="stat-pill">
+          <span class="label">RATIO</span>
+          <span id="hud-ratio" class="value">1:1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="label">TARGETS</span>
+          <span id="hud-targets" class="value">0 / 1</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-pluck" class="btn primary" title="Pluck string (Space)">Pluck</button>
+        <button id="btn-reset" class="btn" title="Reset level (R)">Reset</button>
+        <button id="btn-mute" class="btn icon-btn" title="Toggle audio (M)" aria-label="Toggle audio">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <canvas id="game-canvas" width="960" height="600"></canvas>
+
+      <div id="level-banner" class="overlay-card hidden" role="dialog" aria-live="polite">
+        <p class="eyebrow">HARMONIC ALIGNMENT</p>
+        <h2 id="banner-title">Level Complete</h2>
+        <p id="banner-desc" class="muted">The glyph resonates in tune.</p>
+        <div class="overlay-actions">
+          <button id="btn-next" class="btn primary">Next Level</button>
+        </div>
+      </div>
+
+      <div id="victory-banner" class="overlay-card hidden" role="dialog" aria-live="polite">
+        <p class="eyebrow">G1406 COMPLETE</p>
+        <h2>Monochord Mastered</h2>
+        <p class="muted">All harmonic chambers have been awakened.</p>
+        <div class="overlay-actions">
+          <button id="btn-replay" class="btn primary">Play Again</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="hint-bar">
+      <span id="hint-text">Drag the brass bridge to tune · Pull & release the string (or press Space) to pluck · Drag mirrors to aim</span>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
