@@ -29,6 +29,15 @@ window.MonochordPhysics = {
     return this.STRING_LEFT + bridgeT * (this.STRING_RIGHT - this.STRING_LEFT);
   },
 
+  // Basic vibrating string physics: frequency scales with (1/L) * sqrt(tension)
+  computeStringPhysics(activeRatio, tension = 1.0) {
+    const lengthFraction = Math.max(0.25, 1 - activeRatio.bridgeT);
+    const freqMult = (1 / lengthFraction) * Math.sqrt(Math.max(0.4, tension));
+    const angularSpeed = 26 * freqMult;
+    const damping = 0.24 - Math.min(0.1, lengthFraction * 0.06);
+    return { lengthFraction, freqMult, angularSpeed, damping };
+  },
+
   createPulse(x, y, vx, vy, ratio) {
     return {
       x,

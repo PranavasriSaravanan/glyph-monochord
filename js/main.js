@@ -206,6 +206,8 @@
       const next = P.snapBridge(Math.max(0, Math.min(0.6, rawT)));
       if (next.id !== state.activeRatio.id) {
         state.activeRatio = next;
+        // Sympathetic string vibration when the stone bridge slides to a new position
+        state.waveAmp = Math.max(state.waveAmp, 8.5);
         updateHud();
         audio.playBounce();
       }
@@ -348,10 +350,11 @@
     const targetBridgeX = P.bridgeX(state.activeRatio.bridgeT);
     state.displayBridgeX += (targetBridgeX - state.displayBridgeX) * Math.min(1, dt * 16);
 
-    // Standing wave decay
+    // Standing wave physics (length, tension & damping)
+    const strPhys = P.computeStringPhysics(state.activeRatio, 1.0);
     if (state.waveAmp > 0.1) {
-      state.wavePhase += dt * (28 * state.activeRatio.mult);
-      state.waveAmp *= Math.pow(0.22, dt);
+      state.wavePhase += dt * strPhys.angularSpeed;
+      state.waveAmp *= Math.pow(strPhys.damping, dt);
     } else {
       state.waveAmp = 0;
     }
