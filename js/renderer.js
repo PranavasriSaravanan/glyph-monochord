@@ -518,6 +518,44 @@ class MonochordRenderer {
       ctx.fillText(r.label, tx, baseY + 50);
     }
 
+    // Tensioned anchor strings connecting the ancient stone obelisks to the monochord posts
+    ctx.save();
+    const leftObeliskAnchor = { x: 46, y: 432 };
+    const rightObeliskAnchor = { x: w - 46, y: 432 };
+    const vibOffset = state.waveAmp > 0.2 ? Math.sin(state.wavePhase) * Math.min(4, state.waveAmp * 0.14) : 0;
+
+    // Outer glow of connecting cables
+    ctx.strokeStyle = `${state.activeRatio.color}44`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(leftObeliskAnchor.x, leftObeliskAnchor.y);
+    ctx.quadraticCurveTo(86, baseY - 26 + vibOffset, P.STRING_LEFT, baseY);
+    ctx.moveTo(rightObeliskAnchor.x, rightObeliskAnchor.y);
+    ctx.quadraticCurveTo(w - 86, baseY - 26 + vibOffset, P.STRING_RIGHT, baseY);
+    ctx.stroke();
+
+    // Crisp metallic tensioned string
+    ctx.strokeStyle = "#f2cf84";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(leftObeliskAnchor.x, leftObeliskAnchor.y);
+    ctx.quadraticCurveTo(86, baseY - 26 + vibOffset, P.STRING_LEFT, baseY);
+    ctx.moveTo(rightObeliskAnchor.x, rightObeliskAnchor.y);
+    ctx.quadraticCurveTo(w - 86, baseY - 26 + vibOffset, P.STRING_RIGHT, baseY);
+    ctx.stroke();
+
+    // Glowing anchor rings on the obelisks
+    for (const anchor of [leftObeliskAnchor, rightObeliskAnchor]) {
+      ctx.fillStyle = "#1c150f";
+      ctx.strokeStyle = state.activeRatio.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(anchor.x, anchor.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
     // End posts
     for (const px of [P.STRING_LEFT, P.STRING_RIGHT]) {
       ctx.fillStyle = "#c89a45";
@@ -539,12 +577,29 @@ class MonochordRenderer {
     }
 
     // Vibrating active string segment (right of bridge)
-    ctx.strokeStyle = state.activeRatio.color;
-    ctx.lineWidth = 3.5;
-    ctx.shadowColor = state.activeRatio.color;
-    ctx.shadowBlur = state.waveAmp > 2 ? 12 : 4;
-    ctx.beginPath();
     const segs = 48;
+    // Sympathetic harmonic overtone ghost line
+    if (state.waveAmp > 0.6) {
+      ctx.save();
+      ctx.strokeStyle = `${state.activeRatio.color}66`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const sx = bx + u * (P.STRING_RIGHT - bx);
+        const sy = baseY - Math.sin(u * Math.PI) * Math.cos(state.wavePhase * 1.05) * (state.waveAmp * 0.72);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = state.activeRatio.color;
+    ctx.lineWidth = 4;
+    ctx.shadowColor = state.activeRatio.color;
+    ctx.shadowBlur = state.waveAmp > 2 ? 14 : 6;
+    ctx.beginPath();
     for (let i = 0; i <= segs; i++) {
       const u = i / segs;
       const sx = bx + u * (P.STRING_RIGHT - bx);
