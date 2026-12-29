@@ -23,7 +23,7 @@ class MonochordRenderer {
     this.canvas.height = Math.round(this.virtualH * dpr);
   }
 
-  drawDesertAndCourt(ctx, w, h, time) {
+  drawDesertAndCourt(ctx, w, h, time, ratioColor = "#62e0c0", isHarmonized = false) {
     // Warm desert sky & sun glow at top
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, "#2c1e16");
@@ -170,10 +170,10 @@ class MonochordRenderer {
     ctx.stroke();
 
     // Carved obelisks at the four outer flanks
-    this.drawObelisk(ctx, 36, 250, 28, 160, time, 0);
-    this.drawObelisk(ctx, w - 36, 250, 28, 160, time, 1.4);
-    this.drawObelisk(ctx, 38, 468, 26, 128, time, 2.7);
-    this.drawObelisk(ctx, w - 38, 468, 26, 128, time, 3.8);
+    this.drawObelisk(ctx, 36, 250, 28, 160, time, 0, ratioColor, isHarmonized);
+    this.drawObelisk(ctx, w - 36, 250, 28, 160, time, 1.4, ratioColor, isHarmonized);
+    this.drawObelisk(ctx, 38, 468, 26, 128, time, 2.7, ratioColor, isHarmonized);
+    this.drawObelisk(ctx, w - 38, 468, 26, 128, time, 3.8, ratioColor, isHarmonized);
 
     // Floating golden desert dust motes
     ctx.save();
@@ -189,7 +189,7 @@ class MonochordRenderer {
     ctx.restore();
   }
 
-  drawObelisk(ctx, x, baseY, width, height, time, phase) {
+  drawObelisk(ctx, x, baseY, width, height, time, phase, ratioColor = "#62e0c0", isHarmonized = false) {
     const half = width * 0.5;
     const topY = baseY - height;
     const capH = 26;
@@ -224,23 +224,29 @@ class MonochordRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Carved glowing mystical glyph lines along the obelisk
-    const glow = 0.45 + Math.sin(time * 2.1 + phase) * 0.25;
-    ctx.strokeStyle = `rgba(98, 224, 192, ${glow})`;
-    ctx.lineWidth = 2;
+    // Carved glowing mystical glyph symbols along the obelisk
+    const glow = (isHarmonized ? 0.85 : 0.45) + Math.sin(time * (isHarmonized ? 4.2 : 2.1) + phase) * 0.2;
+    const runeColor = isHarmonized ? ratioColor : "#62e0c0";
+    ctx.strokeStyle = runeColor;
+    ctx.globalAlpha = Math.min(1, glow);
+    ctx.shadowColor = runeColor;
+    ctx.shadowBlur = isHarmonized ? 14 : 5;
+    ctx.lineWidth = isHarmonized ? 2.4 : 1.8;
     ctx.beginPath();
     ctx.moveTo(x, topY + capH + 14);
     ctx.lineTo(x, baseY - 18);
     ctx.stroke();
 
-    // Cross glyph bars
-    for (let i = 0; i < 3; i++) {
-      const gy = topY + capH + 28 + i * 26;
+    // Ancient glyph symbols inscribed down the shaft
+    const symbols = ["◇", "△", "◎"];
+    ctx.fillStyle = runeColor;
+    ctx.font = "700 11px 'Segoe UI Symbol', 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < symbols.length; i++) {
+      const gy = topY + capH + 30 + i * 28;
       if (gy < baseY - 22) {
-        ctx.beginPath();
-        ctx.moveTo(x - 6, gy);
-        ctx.lineTo(x + 6, gy);
-        ctx.stroke();
+        ctx.fillText(symbols[i], x, gy);
       }
     }
     ctx.restore();
@@ -367,8 +373,13 @@ class MonochordRenderer {
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-w * 0.5, -h * 0.5);
 
+    // Determine if active string ratio matches any unactivated target glyph
+    const isHarmonized = state.targets.some(
+      (t) => !t.activated && t.ratioId === state.activeRatio.id
+    );
+
     // Ancient sandstone monolith court & desert environment
-    this.drawDesertAndCourt(ctx, w, h, time);
+    this.drawDesertAndCourt(ctx, w, h, time, state.activeRatio.color, isHarmonized);
 
     // Expanding resonance rings
     if (state.rings) {
@@ -703,13 +714,23 @@ class MonochordRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Glowing harmonic rune notch on the stone bridge
+    // Glowing harmonic rune notch on the stone bridge (reacts when harmonized)
+    const bridgeHarmonized = state.targets.some(
+      (t) => !t.activated && t.ratioId === state.activeRatio.id
+    );
     ctx.fillStyle = state.activeRatio.color;
     ctx.shadowColor = state.activeRatio.color;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = bridgeHarmonized ? 18 : 8;
     ctx.beginPath();
-    ctx.roundRect(bx - 2.5, baseY - 8, 5, 16, 2);
+    ctx.roundRect(bx - 3, baseY - 9, 6, 18, 2.5);
     ctx.fill();
+
+    // Carved diamond glyph emblem on the bridge face
+    ctx.fillStyle = bridgeHarmonized ? "#ffffff" : "rgba(255, 245, 220, 0.7)";
+    ctx.font = "700 9px 'Segoe UI Symbol', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("✦", bx, baseY);
     ctx.restore();
     ctx.restore();
 
