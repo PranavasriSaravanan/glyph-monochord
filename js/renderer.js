@@ -246,6 +246,112 @@ class MonochordRenderer {
     ctx.restore();
   }
 
+  drawPlayer(ctx, player, time) {
+    if (!player) return;
+    const { x, y, facing, walkCycle, isMoving } = player;
+    const stride = isMoving ? Math.sin(walkCycle) : 0;
+    const bob = isMoving ? Math.abs(Math.cos(walkCycle)) * 4.5 : Math.sin(time * 2.4) * 1.4;
+    const scarfWave = Math.sin(time * 5.2 + walkCycle) * (isMoving ? 5 : 2.2);
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Soft cast shadow on sandstone floor
+    ctx.fillStyle = "rgba(22, 13, 6, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 15 - bob * 0.4, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flip horizontally based on facing direction
+    ctx.scale(facing, 1);
+
+    // Flowing desert scarf / cape behind character
+    ctx.fillStyle = "#48b89f";
+    ctx.beginPath();
+    ctx.moveTo(-4, -14 - bob);
+    ctx.quadraticCurveTo(-18, -8 - bob + scarfWave * 0.5, -24, 4 - bob + scarfWave);
+    ctx.lineTo(-15, 7 - bob + scarfWave * 0.6);
+    ctx.quadraticCurveTo(-10, -4 - bob, -2, -8 - bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Alternating feet (boots)
+    ctx.fillStyle = "#3c2618";
+    const leftFootX = -4 + stride * 7;
+    const rightFootX = 4 - stride * 7;
+    const leftFootY = 12 - Math.max(0, stride) * 3;
+    const rightFootY = 12 - Math.max(0, -stride) * 3;
+    ctx.beginPath();
+    ctx.ellipse(leftFootX, leftFootY, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(rightFootX, rightFootY, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Traveler robe / tunic
+    const robeGrad = ctx.createLinearGradient(-10, -18, 10, 10);
+    robeGrad.addColorStop(0, "#f2e2be");
+    robeGrad.addColorStop(1, "#c8a36c");
+    ctx.fillStyle = robeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-9, 10 - bob);
+    ctx.lineTo(-6, -12 - bob);
+    ctx.lineTo(6, -12 - bob);
+    ctx.lineTo(10, 10 - bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gold sash belt
+    ctx.fillStyle = "#d4a24c";
+    ctx.fillRect(-7.5, -3 - bob, 15, 3.5);
+
+    // Head & hooded cloak
+    ctx.fillStyle = "#e6cfa3";
+    ctx.beginPath();
+    ctx.arc(0, -19 - bob, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hood shadow & face mask
+    ctx.fillStyle = "#2b1d14";
+    ctx.beginPath();
+    ctx.arc(2.2, -18.5 - bob, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing eyes
+    ctx.fillStyle = "#7cf0d3";
+    ctx.beginPath();
+    ctx.arc(3.8, -19.2 - bob, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hood rim
+    ctx.strokeStyle = "#d9ae62";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, -19 - bob, 7.5, Math.PI * 0.65, Math.PI * 1.9);
+    ctx.stroke();
+
+    // Brass tuning staff held in front hand
+    const staffTilt = isMoving ? stride * 0.14 : 0.05;
+    ctx.save();
+    ctx.translate(9, -6 - bob);
+    ctx.rotate(staffTilt);
+    ctx.strokeStyle = "#c89a45";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 16);
+    ctx.lineTo(0, -16);
+    ctx.stroke();
+
+    // Glowing tuning fork tip
+    ctx.fillStyle = "#6ef0d0";
+    ctx.shadowColor = "#6ef0d0";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, -17, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   render(state, time) {
     const ctx = this.ctx;
     const w = this.virtualW;
@@ -299,6 +405,9 @@ class MonochordRenderer {
       ctx.stroke();
     }
     ctx.restore();
+
+    // Player character on the monolith court
+    this.drawPlayer(ctx, state.player, time);
 
     // Acoustic mirrors
     for (let i = 0; i < state.mirrors.length; i++) {

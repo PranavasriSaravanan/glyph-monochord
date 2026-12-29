@@ -46,6 +46,17 @@
     pullAimX: 0,
     levelCompleted: false,
     fadeAlpha: 1,
+    keys: {},
+    player: {
+      x: 480,
+      y: 350,
+      vx: 0,
+      vy: 0,
+      speed: 205,
+      facing: 1,
+      walkCycle: 0,
+      isMoving: false,
+    },
     camera: {
       shake: 0,
       shakeX: 0,
@@ -105,6 +116,12 @@
     state.draggingMirror = -1;
     state.pullOffset = 0;
     state.pullAimX = 0;
+    state.player.x = 480;
+    state.player.y = 350;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.walkCycle = 0;
+    state.player.isMoving = false;
     state.fadeAlpha = 0.85;
     setGameState(GAME_STATES.PLAYING);
     hintText.textContent = def.hint;
@@ -236,6 +253,10 @@
   btnReplay.addEventListener("click", () => loadLevel(0));
 
   window.addEventListener("keydown", (e) => {
+    state.keys[e.code] = true;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+      e.preventDefault();
+    }
     if (e.code === "Space") {
       e.preventDefault();
       pluck(0.85, 0);
@@ -245,6 +266,10 @@
       const muted = audio.toggleMute();
       btnMute.textContent = muted ? "🔇" : "🔊";
     }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    state.keys[e.code] = false;
   });
 
   function update(dt) {
@@ -263,6 +288,38 @@
     // Smooth fade-in
     if (state.fadeAlpha > 0) {
       state.fadeAlpha = Math.max(0, state.fadeAlpha - dt * 2.2);
+    }
+
+    // Player movement inside sandstone monolith court
+    const pl = state.player;
+    let mx = 0;
+    let my = 0;
+    if (!state.levelCompleted) {
+      if (state.keys.KeyA || state.keys.ArrowLeft) mx -= 1;
+      if (state.keys.KeyD || state.keys.ArrowRight) mx += 1;
+      if (state.keys.KeyW || state.keys.ArrowUp) my -= 1;
+      if (state.keys.KeyS || state.keys.ArrowDown) my += 1;
+    }
+    if (mx !== 0 && my !== 0) {
+      const inv = 1 / Math.SQRT2;
+      mx *= inv;
+      my *= inv;
+    }
+    const targetVx = mx * pl.speed;
+    const targetVy = my * pl.speed;
+    pl.vx += (targetVx - pl.vx) * Math.min(1, dt * 14);
+    pl.vy += (targetVy - pl.vy) * Math.min(1, dt * 14);
+
+    pl.x = Math.max(106, Math.min(854, pl.x + pl.vx * dt));
+    pl.y = Math.max(92, Math.min(432, pl.y + pl.vy * dt));
+
+    const speedMag = Math.hypot(pl.vx, pl.vy);
+    pl.isMoving = speedMag > 12;
+    if (mx !== 0) pl.facing = mx > 0 ? 1 : -1;
+    if (pl.isMoving) {
+      pl.walkCycle += dt * (8 + speedMag * 0.025);
+    } else {
+      pl.walkCycle *= 0.85;
     }
 
     // Expanding resonance rings
