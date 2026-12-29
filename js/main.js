@@ -209,7 +209,7 @@
         // Sympathetic string vibration when the stone bridge slides to a new position
         state.waveAmp = Math.max(state.waveAmp, 8.5);
         updateHud();
-        audio.playBounce();
+        audio.playBridgeSlide();
       }
       return;
     }

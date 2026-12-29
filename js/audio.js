@@ -59,6 +59,40 @@ class MonochordAudio {
     }
   }
 
+  playBridgeSlide() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Soft sandstone stone-slide texture using band-passed noise
+    const bufLen = Math.floor(ctx.sampleRate * 0.14);
+    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(340, now);
+    filter.frequency.exponentialRampToValueAtTime(220, now + 0.13);
+    filter.Q.value = 1.4;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.15);
+  }
+
   playBounce() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -99,20 +133,21 @@ class MonochordAudio {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const notes = [440, 554.37, 659.25, 880];
+    // Peaceful ancient desert pentatonic chime (D minor / Dorian feel)
+    const notes = [293.66, 349.23, 440.0, 587.33];
     notes.forEach((freq, i) => {
-      const start = now + i * 0.09;
+      const start = now + i * 0.11;
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
-      osc.type = "triangle";
+      osc.type = "sine";
       osc.frequency.setValueAtTime(freq, start);
       g.gain.setValueAtTime(0.001, start);
-      g.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.65);
+      g.gain.exponentialRampToValueAtTime(0.11, start + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 1.15);
       osc.connect(g);
       g.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.7);
+      osc.stop(start + 1.2);
     });
   }
 }
