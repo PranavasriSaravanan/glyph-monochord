@@ -37,6 +37,7 @@
     pulses: [],
     particles: [],
     rings: [],
+    sentries: [],
     waveAmp: 0,
     wavePhase: 0,
     draggingBridge: false,
@@ -111,6 +112,10 @@
     state.pulses = [];
     state.particles = [];
     state.rings = [];
+    state.sentries = [
+      { x: 300, y: 292, minX: 210, maxX: 430, vx: 58, alert: 0, facing: 1 },
+      { x: 660, y: 292, minX: 530, maxX: 750, vx: -58, alert: 0, facing: -1 },
+    ];
     state.waveAmp = 0;
     state.draggingBridge = false;
     state.draggingString = false;
@@ -155,6 +160,15 @@
     addShake(2.2 + strength * 2.5);
     spawnRing(launchX, P.STRING_Y, state.activeRatio.color, 58);
     P.spawnParticles(state.particles, launchX, P.STRING_Y, state.activeRatio.color, 10, 95);
+
+    // Alert sound-sensitive sentries if the pluck is loud
+    if (strength >= 0.72) {
+      for (const s of state.sentries) {
+        s.alert = Math.min(2.4, s.alert + 1.6);
+        s.facing = launchX >= s.x ? 1 : -1;
+        spawnRing(s.x, s.y, "#e06c75", 46);
+      }
+    }
   }
 
   function getCanvasCoords(e) {
@@ -344,6 +358,24 @@
       }
       const t = 1 - ring.life / ring.maxLife;
       ring.radius = 10 + (ring.maxRadius - 10) * t;
+    }
+
+    // Patrolling sound-sensitive sentries along the central walkway
+    for (const s of state.sentries) {
+      if (s.alert > 0) {
+        s.alert = Math.max(0, s.alert - dt);
+      } else {
+        s.x += s.vx * dt;
+        if (s.x <= s.minX) {
+          s.x = s.minX;
+          s.vx = Math.abs(s.vx);
+          s.facing = 1;
+        } else if (s.x >= s.maxX) {
+          s.x = s.maxX;
+          s.vx = -Math.abs(s.vx);
+          s.facing = -1;
+        }
+      }
     }
 
     // Smooth stone bridge glide interpolation

@@ -252,6 +252,53 @@ class MonochordRenderer {
     ctx.restore();
   }
 
+  drawSentries(ctx, sentries, time) {
+    if (!sentries) return;
+    for (const s of sentries) {
+      const alerted = s.alert > 0;
+      const hover = Math.sin(time * (alerted ? 7 : 2.6) + s.x) * 2.5;
+      const eyeColor = alerted ? "#ff6b6b" : "#f2c166";
+
+      ctx.save();
+      ctx.translate(s.x, s.y + hover);
+
+      // Listening aura ring
+      ctx.strokeStyle = alerted ? "rgba(255, 107, 107, 0.5)" : "rgba(242, 193, 102, 0.22)";
+      ctx.lineWidth = alerted ? 2.2 : 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, alerted ? 26 + Math.sin(time * 9) * 3 : 20, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Cast shadow
+      ctx.fillStyle = "rgba(18, 11, 6, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, 18 - hover, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Floating carved stone guardian diamond body
+      ctx.fillStyle = "#5c432e";
+      ctx.strokeStyle = alerted ? "#ff8585" : "#d9ae62";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-13, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Acoustic sensor eye
+      ctx.fillStyle = eyeColor;
+      ctx.shadowColor = eyeColor;
+      ctx.shadowBlur = alerted ? 14 : 6;
+      ctx.beginPath();
+      ctx.arc(s.facing * 3.5, -1, alerted ? 4.2 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   drawPlayer(ctx, player, time) {
     if (!player) return;
     const { x, y, facing, walkCycle, isMoving } = player;
@@ -416,6 +463,9 @@ class MonochordRenderer {
       ctx.stroke();
     }
     ctx.restore();
+
+    // Sound-sensitive sentries patrolling the central walkway
+    this.drawSentries(ctx, state.sentries, time);
 
     // Player character on the monolith court
     this.drawPlayer(ctx, state.player, time);
