@@ -3,6 +3,9 @@ class MonochordRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
+    this.virtualW = 960;
+    this.virtualH = 600;
+    this.dpr = 1;
     this.dustMotes = Array.from({ length: 34 }, (_, i) => ({
       x: (i * 197) % 960,
       y: (i * 113) % 600,
@@ -10,6 +13,14 @@ class MonochordRenderer {
       speed: 8 + (i % 5) * 4,
       phase: i * 0.7,
     }));
+    this.resize();
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = dpr;
+    this.canvas.width = Math.round(this.virtualW * dpr);
+    this.canvas.height = Math.round(this.virtualH * dpr);
   }
 
   drawDesertAndCourt(ctx, w, h, time) {
@@ -237,12 +248,36 @@ class MonochordRenderer {
 
   render(state, time) {
     const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = this.virtualW;
+    const h = this.virtualH;
     const P = window.MonochordPhysics;
+
+    // Reset transform and apply HiDPI scaling + camera shake/zoom
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const cam = state.camera || { shakeX: 0, shakeY: 0, zoom: 1 };
+    ctx.translate(w * 0.5 + cam.shakeX, h * 0.5 + cam.shakeY);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-w * 0.5, -h * 0.5);
 
     // Ancient sandstone monolith court & desert environment
     this.drawDesertAndCourt(ctx, w, h, time);
+
+    // Expanding resonance rings
+    if (state.rings) {
+      for (const ring of state.rings) {
+        const alpha = Math.max(0, ring.life / ring.maxLife);
+        ctx.save();
+        ctx.strokeStyle = ring.color;
+        ctx.globalAlpha = alpha * 0.75;
+        ctx.lineWidth = 2.5 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // Chamber walls (carved sandstone barriers)
     ctx.save();
@@ -489,6 +524,14 @@ class MonochordRenderer {
       ctx.fill();
       ctx.restore();
     }
+
+    // Smooth level transition fade
+    if (state.fadeAlpha > 0.01) {
+      ctx.fillStyle = `rgba(16, 11, 7, ${Math.min(1, state.fadeAlpha)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.restore();
   }
 }
 

@@ -21,7 +21,14 @@
   const renderer = new window.MonochordRenderer(canvas);
   const P = window.MonochordPhysics;
 
+  const GAME_STATES = {
+    PLAYING: "playing",
+    LEVEL_COMPLETE: "level_complete",
+    VICTORY: "victory",
+  };
+
   const state = {
+    phase: GAME_STATES.PLAYING,
     levelIndex: 0,
     activeRatio: window.HARMONIC_RATIOS[0],
     targets: [],
@@ -29,6 +36,7 @@
     walls: [],
     pulses: [],
     particles: [],
+    rings: [],
     waveAmp: 0,
     wavePhase: 0,
     draggingBridge: false,
@@ -37,7 +45,49 @@
     pullOffset: 0,
     pullAimX: 0,
     levelCompleted: false,
+    fadeAlpha: 1,
+    camera: {
+      shake: 0,
+      shakeX: 0,
+      shakeY: 0,
+      zoom: 1,
+      targetZoom: 1,
+    },
   };
+
+  function addShake(amount) {
+    state.camera.shake = Math.min(12, state.camera.shake + amount);
+  }
+
+  function spawnRing(x, y, color, maxRadius = 64) {
+    state.rings.push({
+      x,
+      y,
+      color,
+      radius: 10,
+      maxRadius,
+      life: 0.55,
+      maxLife: 0.55,
+    });
+  }
+
+  function setGameState(nextPhase) {
+    state.phase = nextPhase;
+    state.levelCompleted = nextPhase !== GAME_STATES.PLAYING;
+    if (nextPhase === GAME_STATES.PLAYING) {
+      levelBanner.classList.add("hidden");
+      victoryBanner.classList.add("hidden");
+      state.camera.targetZoom = 1.0;
+    } else if (nextPhase === GAME_STATES.LEVEL_COMPLETE) {
+      state.camera.targetZoom = 1.025;
+      levelBanner.classList.remove("hidden");
+      victoryBanner.classList.add("hidden");
+    } else if (nextPhase === GAME_STATES.VICTORY) {
+      state.camera.targetZoom = 1.03;
+      victoryBanner.classList.remove("hidden");
+      levelBanner.classList.add("hidden");
+    }
+  }
 
   function loadLevel(index) {
     state.levelIndex = index;
@@ -48,16 +98,15 @@
     state.walls = def.walls.map((w) => ({ ...w }));
     state.pulses = [];
     state.particles = [];
+    state.rings = [];
     state.waveAmp = 0;
     state.draggingBridge = false;
     state.draggingString = false;
     state.draggingMirror = -1;
     state.pullOffset = 0;
     state.pullAimX = 0;
-    state.levelCompleted = false;
-
-    levelBanner.classList.add("hidden");
-    victoryBanner.classList.add("hidden");
+    state.fadeAlpha = 0.85;
+    setGameState(GAME_STATES.PLAYING);
     hintText.textContent = def.hint;
     updateHud();
   }
@@ -84,18 +133,22 @@
     state.waveAmp = 18 + strength * 22;
     state.pulses.push(P.createPulse(launchX, launchY, vx, vy, state.activeRatio));
     audio.playPluck(state.activeRatio.mult, strength);
+    addShake(2.2 + strength * 2.5);
+    spawnRing(launchX, P.STRING_Y, state.activeRatio.color, 58);
     P.spawnParticles(state.particles, launchX, P.STRING_Y, state.activeRatio.color, 10, 95);
   }
 
   function getCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = renderer.virtualW / rect.width;
+    const scaleY = renderer.virtualH / rect.height;
     return {
       x: (e.clientX - rect.left) * scaleX,
       y: (e.clientY - rect.top) * scaleY,
     };
   }
+
+  window.addEventListener("resize", () => renderer.resize());
 
   canvas.addEventListener("pointerdown", (e) => {
     if (state.levelCompleted) return;
@@ -195,6 +248,35 @@
   });
 
   function update(dt) {
+    // Camera shake & smooth zoom interpolation
+    if (state.camera.shake > 0.05) {
+      state.camera.shakeX = (Math.random() - 0.5) * 2 * state.camera.shake;
+      state.camera.shakeY = (Math.random() - 0.5) * 2 * state.camera.shake;
+      state.camera.shake *= Math.pow(0.04, dt);
+    } else {
+      state.camera.shake = 0;
+      state.camera.shakeX = 0;
+      state.camera.shakeY = 0;
+    }
+    state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * Math.min(1, dt * 4.5);
+
+    // Smooth fade-in
+    if (state.fadeAlpha > 0) {
+      state.fadeAlpha = Math.max(0, state.fadeAlpha - dt * 2.2);
+    }
+
+    // Expanding resonance rings
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const ring = state.rings[i];
+      ring.life -= dt;
+      if (ring.life <= 0) {
+        state.rings.splice(i, 1);
+        continue;
+      }
+      const t = 1 - ring.life / ring.maxLife;
+      ring.radius = 10 + (ring.maxRadius - 10) * t;
+    }
+
     // Standing wave decay
     if (state.waveAmp > 0.1) {
       state.wavePhase += dt * (28 * state.activeRatio.mult);
@@ -216,10 +298,10 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Canvas boundary bounce
-      if (p.x < p.radius || p.x > canvas.width - p.radius) {
+      // Canvas boundary bounce (using virtual coordinates for HiDPI safety)
+      if (p.x < p.radius || p.x > renderer.virtualW - p.radius) {
         p.vx *= -1;
-        p.x = Math.max(p.radius, Math.min(canvas.width - p.radius, p.x));
+        p.x = Math.max(p.radius, Math.min(renderer.virtualW - p.radius, p.x));
         audio.playBounce();
       }
       if (p.y < p.radius) {
@@ -227,7 +309,7 @@
         p.y = p.radius;
         audio.playBounce();
       }
-      if (p.y > canvas.height + 20) {
+      if (p.y > renderer.virtualH + 20) {
         state.pulses.splice(i, 1);
         continue;
       }
@@ -260,6 +342,8 @@
           if (target.ratioId === p.ratioId) {
             target.activated = true;
             audio.playGlyphActivate(p.mult);
+            addShake(4.2);
+            spawnRing(target.x, target.y, p.color, target.radius * 3.1);
             P.spawnParticles(state.particles, target.x, target.y, p.color, 22, 160);
             state.pulses.splice(i, 1);
             updateHud();
@@ -299,15 +383,14 @@
 
   function checkLevelComplete() {
     if (state.targets.every((t) => t.activated)) {
-      state.levelCompleted = true;
       audio.playLevelComplete();
       if (state.levelIndex + 1 >= window.LEVELS.length) {
-        victoryBanner.classList.remove("hidden");
+        setGameState(GAME_STATES.VICTORY);
       } else {
         const def = window.LEVELS[state.levelIndex];
         bannerTitle.textContent = `${def.name} Complete`;
         bannerDesc.textContent = `Chamber ${state.levelIndex + 1} resonates in harmony.`;
-        levelBanner.classList.remove("hidden");
+        setGameState(GAME_STATES.LEVEL_COMPLETE);
       }
     }
   }
