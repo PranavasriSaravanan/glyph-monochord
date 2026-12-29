@@ -272,6 +272,11 @@
     state.keys[e.code] = false;
   });
 
+  // Prevent stuck keys if the window loses focus
+  window.addEventListener("blur", () => {
+    state.keys = {};
+  });
+
   function update(dt) {
     // Camera shake & smooth zoom interpolation
     if (state.camera.shake > 0.05) {
@@ -307,8 +312,11 @@
     }
     const targetVx = mx * pl.speed;
     const targetVy = my * pl.speed;
-    pl.vx += (targetVx - pl.vx) * Math.min(1, dt * 14);
-    pl.vy += (targetVy - pl.vy) * Math.min(1, dt * 14);
+    const accelRate = mx !== 0 || my !== 0 ? 18 : 14;
+    pl.vx += (targetVx - pl.vx) * Math.min(1, dt * accelRate);
+    pl.vy += (targetVy - pl.vy) * Math.min(1, dt * accelRate);
+    if (Math.abs(pl.vx) < 0.5) pl.vx = 0;
+    if (Math.abs(pl.vy) < 0.5) pl.vy = 0;
 
     pl.x = Math.max(106, Math.min(854, pl.x + pl.vx * dt));
     pl.y = Math.max(92, Math.min(432, pl.y + pl.vy * dt));
