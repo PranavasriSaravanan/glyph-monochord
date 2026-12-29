@@ -3,6 +3,236 @@ class MonochordRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
+    this.dustMotes = Array.from({ length: 34 }, (_, i) => ({
+      x: (i * 197) % 960,
+      y: (i * 113) % 600,
+      r: 0.9 + (i % 4) * 0.65,
+      speed: 8 + (i % 5) * 4,
+      phase: i * 0.7,
+    }));
+  }
+
+  drawDesertAndCourt(ctx, w, h, time) {
+    // Warm desert sky & sun glow at top
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#2c1e16");
+    sky.addColorStop(0.24, "#593b27");
+    sky.addColorStop(0.55, "#7d5533");
+    sky.addColorStop(1, "#3d291a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Distant solar haze
+    const sun = ctx.createRadialGradient(w * 0.5, 42, 10, w * 0.5, 70, 340);
+    sun.addColorStop(0, "rgba(255, 224, 150, 0.34)");
+    sun.addColorStop(0.45, "rgba(232, 166, 86, 0.14)");
+    sun.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, 340);
+
+    // Layered rolling golden sand dunes surrounding the court
+    const dunes = [
+      { y: 120, amp: 18, freq: 0.0055, color: "#9c6d3e", offset: 0 },
+      { y: 195, amp: 24, freq: 0.0042, color: "#b58148", offset: 1.8 },
+      { y: 310, amp: 20, freq: 0.0038, color: "#966639", offset: 3.1 },
+      { y: 470, amp: 14, freq: 0.0045, color: "#7c522d", offset: 0.9 },
+    ];
+    for (const d of dunes) {
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 24) {
+        const y = d.y + Math.sin(x * d.freq + d.offset) * d.amp + Math.cos(x * d.freq * 2.1) * (d.amp * 0.25);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Main carved sandstone monolith court slab
+    const courtX = 68;
+    const courtY = 46;
+    const courtW = w - 136;
+    const courtH = h - 78;
+
+    // Court drop shadow on sand
+    ctx.fillStyle = "rgba(24, 14, 8, 0.45)";
+    ctx.beginPath();
+    ctx.roundRect(courtX + 8, courtY + 12, courtW, courtH, 22);
+    ctx.fill();
+
+    // Base sandstone floor gradient
+    const stone = ctx.createLinearGradient(courtX, courtY, courtX, courtY + courtH);
+    stone.addColorStop(0, "#6f5238");
+    stone.addColorStop(0.5, "#5a412c");
+    stone.addColorStop(1, "#3f2d1e");
+    ctx.fillStyle = stone;
+    ctx.beginPath();
+    ctx.roundRect(courtX, courtY, courtW, courtH, 18);
+    ctx.fill();
+
+    // Subtle weathered stone tile grid clipped to court
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(courtX, courtY, courtW, courtH, 18);
+    ctx.clip();
+
+    const tileW = 86;
+    const tileH = 64;
+    ctx.strokeStyle = "rgba(28, 18, 10, 0.34)";
+    ctx.lineWidth = 1.5;
+    for (let y = courtY; y < courtY + courtH; y += tileH) {
+      const rowOffset = (Math.floor((y - courtY) / tileH) % 2) * (tileW * 0.5);
+      for (let x = courtX - tileW; x < courtX + courtW + tileW; x += tileW) {
+        const tx = x + rowOffset;
+        ctx.strokeRect(tx, y, tileW, tileH);
+        // Subtle bevel highlight
+        ctx.strokeStyle = "rgba(235, 198, 134, 0.08)";
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, y + 2);
+        ctx.lineTo(tx + tileW - 2, y + 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(28, 18, 10, 0.34)";
+      }
+    }
+
+    // Drifting sand edges inside court corners
+    const sandGlow = ctx.createRadialGradient(courtX, courtY + courtH, 10, courtX, courtY + courtH, 220);
+    sandGlow.addColorStop(0, "rgba(218, 174, 106, 0.25)");
+    sandGlow.addColorStop(1, "rgba(218, 174, 106, 0)");
+    ctx.fillStyle = sandGlow;
+    ctx.fillRect(courtX, courtY, courtW, courtH);
+
+    const sandGlowR = ctx.createRadialGradient(courtX + courtW, courtY + courtH, 10, courtX + courtW, courtY + courtH, 220);
+    sandGlowR.addColorStop(0, "rgba(218, 174, 106, 0.22)");
+    sandGlowR.addColorStop(1, "rgba(218, 174, 106, 0)");
+    ctx.fillStyle = sandGlowR;
+    ctx.fillRect(courtX, courtY, courtW, courtH);
+
+    // Mystical sacred geometry & carved glyph circle in the court center
+    const cx = w * 0.5;
+    const cy = 248;
+    const glyphPulse = 0.22 + Math.sin(time * 1.6) * 0.08;
+    ctx.strokeStyle = `rgba(240, 200, 120, ${glyphPulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 152, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(110, 220, 190, ${glyphPulse * 0.7})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rotating subtle rune ticks on outer circle
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12 + time * 0.04;
+      const rx1 = cx + Math.cos(a) * 134;
+      const ry1 = cy + Math.sin(a) * 134;
+      const rx2 = cx + Math.cos(a) * 148;
+      const ry2 = cy + Math.sin(a) * 148;
+      ctx.strokeStyle = `rgba(242, 206, 130, ${glyphPulse * 1.15})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rx1, ry1);
+      ctx.lineTo(rx2, ry2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Stone border walls framing the court
+    ctx.strokeStyle = "#8a6845";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.roundRect(courtX, courtY, courtW, courtH, 18);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 226, 168, 0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(courtX - 3, courtY - 3, courtW + 6, courtH + 6, 20);
+    ctx.stroke();
+
+    // Carved obelisks at the four outer flanks
+    this.drawObelisk(ctx, 36, 250, 28, 160, time, 0);
+    this.drawObelisk(ctx, w - 36, 250, 28, 160, time, 1.4);
+    this.drawObelisk(ctx, 38, 468, 26, 128, time, 2.7);
+    this.drawObelisk(ctx, w - 38, 468, 26, 128, time, 3.8);
+
+    // Floating golden desert dust motes
+    ctx.save();
+    for (const m of this.dustMotes) {
+      const dx = (m.x + time * m.speed) % w;
+      const dy = m.y + Math.sin(time * 0.9 + m.phase) * 12;
+      const alpha = 0.14 + Math.sin(time * 1.5 + m.phase) * 0.1;
+      ctx.fillStyle = `rgba(255, 225, 155, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(dx, dy, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawObelisk(ctx, x, baseY, width, height, time, phase) {
+    const half = width * 0.5;
+    const topY = baseY - height;
+    const capH = 26;
+
+    ctx.save();
+    // Cast shadow onto desert sand
+    ctx.fillStyle = "rgba(20, 12, 6, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x + 8, baseY + 4, half + 8, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main tapered sandstone shaft
+    const bodyGrad = ctx.createLinearGradient(x - half, 0, x + half, 0);
+    bodyGrad.addColorStop(0, "#b0895c");
+    bodyGrad.addColorStop(0.5, "#87633f");
+    bodyGrad.addColorStop(1, "#543b24");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(x - half, baseY);
+    ctx.lineTo(x + half, baseY);
+    ctx.lineTo(x + half * 0.72, topY + capH);
+    ctx.lineTo(x - half * 0.72, topY + capH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pyramidion capstone
+    ctx.fillStyle = "#d9b06b";
+    ctx.beginPath();
+    ctx.moveTo(x - half * 0.72, topY + capH);
+    ctx.lineTo(x + half * 0.72, topY + capH);
+    ctx.lineTo(x, topY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Carved glowing mystical glyph lines along the obelisk
+    const glow = 0.45 + Math.sin(time * 2.1 + phase) * 0.25;
+    ctx.strokeStyle = `rgba(98, 224, 192, ${glow})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, topY + capH + 14);
+    ctx.lineTo(x, baseY - 18);
+    ctx.stroke();
+
+    // Cross glyph bars
+    for (let i = 0; i < 3; i++) {
+      const gy = topY + capH + 28 + i * 26;
+      if (gy < baseY - 22) {
+        ctx.beginPath();
+        ctx.moveTo(x - 6, gy);
+        ctx.lineTo(x + 6, gy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   render(state, time) {
@@ -11,39 +241,29 @@ class MonochordRenderer {
     const h = this.canvas.height;
     const P = window.MonochordPhysics;
 
-    // Background
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.25, 40, w * 0.5, h * 0.5, w * 0.72);
-    bg.addColorStop(0, "#1c222c");
-    bg.addColorStop(1, "#0e1116");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    // Ancient sandstone monolith court & desert environment
+    this.drawDesertAndCourt(ctx, w, h, time);
 
-    // Subtle harmonic grid lines
-    ctx.strokeStyle = "rgba(224, 184, 108, 0.05)";
-    ctx.lineWidth = 1;
-    for (let x = 80; x < w; x += 80) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 80; y < h; y += 80) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-
-    // Chamber walls
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-    ctx.lineWidth = 6;
+    // Chamber walls (carved sandstone barriers)
+    ctx.save();
+    ctx.strokeStyle = "#3a2819";
+    ctx.lineWidth = 10;
     ctx.lineCap = "round";
+    for (const wall of state.walls) {
+      ctx.beginPath();
+      ctx.moveTo(wall.x1 + 2, wall.y1 + 3);
+      ctx.lineTo(wall.x2 + 2, wall.y2 + 3);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#c9a06a";
+    ctx.lineWidth = 6;
     for (const wall of state.walls) {
       ctx.beginPath();
       ctx.moveTo(wall.x1, wall.y1);
       ctx.lineTo(wall.x2, wall.y2);
       ctx.stroke();
     }
+    ctx.restore();
 
     // Acoustic mirrors
     for (let i = 0; i < state.mirrors.length; i++) {

@@ -19,7 +19,7 @@
 html,
 body {
   height: 100%;
-  background: radial-gradient(circle at 50% 20%, #1b2029 0%, var(--bg) 70%);
+  background: radial-gradient(circle at 50% 18%, #3c2a1b 0%, #1c140e 58%, #100c09 100%);
   color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   overflow: hidden;
