@@ -116,6 +116,46 @@ window.MonochordPhysics = {
     return false;
   },
 
+  // Smooth circle vs line-segment collision (for walls & mirrors)
+  resolveCircleVsSegment(entity, x1, y1, x2, y2, pad = 6) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return false;
+    let t = ((entity.x - x1) * dx + (entity.y - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+    const distX = entity.x - cx;
+    const distY = entity.y - cy;
+    const dist = Math.hypot(distX, distY);
+    const minDist = (entity.radius || 14) + pad;
+    if (dist < minDist && dist > 0.0001) {
+      const push = minDist - dist;
+      entity.x += (distX / dist) * push;
+      entity.y += (distY / dist) * push;
+      return true;
+    }
+    return false;
+  },
+
+  // Smooth circle vs axis-aligned rectangle collision (for stone bridge & platforms)
+  resolveCircleVsRect(entity, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(entity.x, rx + rw));
+    const closestY = Math.max(ry, Math.min(entity.y, ry + rh));
+    const dx = entity.x - closestX;
+    const dy = entity.y - closestY;
+    const dist = Math.hypot(dx, dy);
+    const r = entity.radius || 14;
+    if (dist < r && dist > 0.0001) {
+      const push = r - dist;
+      entity.x += (dx / dist) * push;
+      entity.y += (dy / dist) * push;
+      return true;
+    }
+    return false;
+  },
+
   spawnParticles(list, x, y, color, count = 16, speed = 130) {
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;

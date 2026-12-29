@@ -341,6 +341,39 @@
 
     pl.x = Math.max(106, Math.min(854, pl.x + pl.vx * dt));
     pl.y = Math.max(92, Math.min(432, pl.y + pl.vy * dt));
+    pl.radius = 14;
+
+    // Collisions: player vs sandstone walls
+    for (const w of state.walls) {
+      P.resolveCircleVsSegment(pl, w.x1, w.y1, w.x2, w.y2, 6);
+    }
+
+    // Collisions: player vs acoustic mirrors
+    for (const m of state.mirrors) {
+      const half = m.length * 0.5;
+      const x1 = m.x - Math.cos(m.angle) * half;
+      const y1 = m.y - Math.sin(m.angle) * half;
+      const x2 = m.x + Math.cos(m.angle) * half;
+      const y2 = m.y + Math.sin(m.angle) * half;
+      P.resolveCircleVsSegment(pl, x1, y1, x2, y2, 6);
+    }
+
+    // Collisions: player vs movable carved stone bridge
+    const bridgeLeft = state.displayBridgeX - 18;
+    P.resolveCircleVsRect(pl, bridgeLeft, P.STRING_Y - 18, 36, 40);
+
+    // Collisions: soft separation vs patrolling sentries
+    for (const s of state.sentries) {
+      const dx = pl.x - s.x;
+      const dy = pl.y - s.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = pl.radius + 14;
+      if (dist < minDist && dist > 0.0001) {
+        const push = (minDist - dist) * 0.6;
+        pl.x += (dx / dist) * push;
+        pl.y += (dy / dist) * push;
+      }
+    }
 
     const speedMag = Math.hypot(pl.vx, pl.vy);
     pl.isMoving = speedMag > 12;
