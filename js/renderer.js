@@ -588,13 +588,37 @@ class MonochordRenderer {
     // Inactive damped segment (left of bridge)
     const bx = typeof state.displayBridgeX === "number" ? state.displayBridgeX : P.bridgeX(state.activeRatio.bridgeT);
     if (bx > P.STRING_LEFT) {
-      ctx.strokeStyle = "rgba(224, 184, 108, 0.3)";
+      ctx.strokeStyle = "rgba(224, 184, 108, 0.35)";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(P.STRING_LEFT, baseY);
       ctx.lineTo(bx, baseY);
       ctx.stroke();
     }
+
+    // Exact string division measurement readout above the string
+    const totalLen = P.STRING_RIGHT - P.STRING_LEFT;
+    const activeFraction = (P.STRING_RIGHT - bx) / totalLen;
+    const inactiveFraction = 1 - activeFraction;
+    const freqHz = Math.round(220 * state.activeRatio.mult);
+    ctx.save();
+    ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    if (bx - P.STRING_LEFT > 68) {
+      ctx.fillStyle = "rgba(243, 239, 230, 0.45)";
+      ctx.fillText(
+        `DAMPED · ${Math.round(inactiveFraction * 100)}%`,
+        (P.STRING_LEFT + bx) * 0.5,
+        baseY - 18
+      );
+    }
+    ctx.fillStyle = state.activeRatio.color;
+    ctx.fillText(
+      `ACTIVE ${state.activeRatio.label} · ${Math.round(activeFraction * 100)}% L · ${freqHz} Hz`,
+      (bx + P.STRING_RIGHT) * 0.5,
+      baseY - 18
+    );
+    ctx.restore();
 
     // Vibrating active string segment (right of bridge)
     const segs = 48;
