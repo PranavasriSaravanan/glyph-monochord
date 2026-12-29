@@ -501,18 +501,38 @@ class MonochordRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Fret ratio tick marks
+    // Carved stone rail groove for movable bridge positions
+    const railStart = P.bridgeX(window.HARMONIC_RATIOS[0].bridgeT);
+    const railEnd = P.bridgeX(window.HARMONIC_RATIOS[window.HARMONIC_RATIOS.length - 1].bridgeT);
+    ctx.strokeStyle = "rgba(18, 12, 7, 0.72)";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(railStart, baseY + 25);
+    ctx.lineTo(railEnd, baseY + 25);
+    ctx.stroke();
+
+    // Fret ratio tick marks & socket nodes
     for (const r of window.HARMONIC_RATIOS) {
       const tx = P.bridgeX(r.bridgeT);
       const isActive = r.id === state.activeRatio.id;
-      ctx.strokeStyle = isActive ? r.color : "rgba(255, 255, 255, 0.2)";
+      ctx.strokeStyle = isActive ? r.color : "rgba(255, 255, 255, 0.22)";
       ctx.lineWidth = isActive ? 3 : 1.5;
       ctx.beginPath();
       ctx.moveTo(tx, baseY + 18);
       ctx.lineTo(tx, baseY + 32);
       ctx.stroke();
 
-      ctx.fillStyle = isActive ? r.color : "rgba(243, 239, 230, 0.52)";
+      // Socket circle along the stone rail
+      ctx.fillStyle = isActive ? r.color : "#3b2a1c";
+      ctx.strokeStyle = isActive ? "#fff5df" : "rgba(224, 184, 108, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(tx, baseY + 25, isActive ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isActive ? r.color : "rgba(243, 239, 230, 0.58)";
       ctx.font = isActive ? "700 12px 'Segoe UI', sans-serif" : "600 11px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(r.label, tx, baseY + 50);
@@ -566,7 +586,7 @@ class MonochordRenderer {
     }
 
     // Inactive damped segment (left of bridge)
-    const bx = P.bridgeX(state.activeRatio.bridgeT);
+    const bx = typeof state.displayBridgeX === "number" ? state.displayBridgeX : P.bridgeX(state.activeRatio.bridgeT);
     if (bx > P.STRING_LEFT) {
       ctx.strokeStyle = "rgba(224, 184, 108, 0.3)";
       ctx.lineWidth = 2.5;
@@ -634,17 +654,39 @@ class MonochordRenderer {
       ctx.setLineDash([]);
     }
 
-    // Movable brass bridge
-    ctx.fillStyle = state.draggingBridge ? "#f5dc9d" : "#e0b86c";
-    ctx.strokeStyle = "#12151a";
-    ctx.lineWidth = 2;
+    // Movable carved stone bridge block
+    ctx.save();
+    // Cast shadow
+    ctx.fillStyle = "rgba(15, 10, 5, 0.45)";
     ctx.beginPath();
-    ctx.moveTo(bx, baseY - 14);
-    ctx.lineTo(bx + 12, baseY + 18);
-    ctx.lineTo(bx - 12, baseY + 18);
+    ctx.roundRect(bx - 16, baseY + 16, 36, 12, 4);
+    ctx.fill();
+
+    // Tapered sandstone keystone body
+    const stoneBridge = ctx.createLinearGradient(bx - 16, baseY - 16, bx + 16, baseY + 22);
+    stoneBridge.addColorStop(0, state.draggingBridge ? "#d9b47f" : "#b89262");
+    stoneBridge.addColorStop(0.55, "#87633e");
+    stoneBridge.addColorStop(1, "#573d25");
+    ctx.fillStyle = stoneBridge;
+    ctx.strokeStyle = state.draggingBridge ? "#f5dc9d" : "#e0b86c";
+    ctx.lineWidth = state.draggingBridge ? 2.4 : 1.8;
+    ctx.beginPath();
+    ctx.moveTo(bx - 9, baseY - 16);
+    ctx.lineTo(bx + 9, baseY - 16);
+    ctx.lineTo(bx + 17, baseY + 20);
+    ctx.lineTo(bx - 17, baseY + 20);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Glowing harmonic rune notch on the stone bridge
+    ctx.fillStyle = state.activeRatio.color;
+    ctx.shadowColor = state.activeRatio.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.roundRect(bx - 2.5, baseY - 8, 5, 16, 2);
+    ctx.fill();
+    ctx.restore();
     ctx.restore();
 
     // Pulses & trails

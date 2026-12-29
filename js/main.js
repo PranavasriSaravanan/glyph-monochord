@@ -44,6 +44,7 @@
     draggingMirror: -1,
     pullOffset: 0,
     pullAimX: 0,
+    displayBridgeX: P.STRING_LEFT,
     levelCompleted: false,
     fadeAlpha: 1,
     keys: {},
@@ -116,6 +117,7 @@
     state.draggingMirror = -1;
     state.pullOffset = 0;
     state.pullAimX = 0;
+    state.displayBridgeX = P.bridgeX(state.activeRatio.bridgeT);
     state.player.x = 480;
     state.player.y = 350;
     state.player.vx = 0;
@@ -341,6 +343,10 @@
       const t = 1 - ring.life / ring.maxLife;
       ring.radius = 10 + (ring.maxRadius - 10) * t;
     }
+
+    // Smooth stone bridge glide interpolation
+    const targetBridgeX = P.bridgeX(state.activeRatio.bridgeT);
+    state.displayBridgeX += (targetBridgeX - state.displayBridgeX) * Math.min(1, dt * 16);
 
     // Standing wave decay
     if (state.waveAmp > 0.1) {
