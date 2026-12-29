@@ -2,6 +2,8 @@
 (function () {
   const canvas = document.getElementById("game-canvas");
   const hudLevel = document.getElementById("hud-level");
+  const hudScore = document.getElementById("hud-score");
+  const hudTargetRatio = document.getElementById("hud-target-ratio");
   const hudRatio = document.getElementById("hud-ratio");
   const hudTargets = document.getElementById("hud-targets");
   const hintText = document.getElementById("hint-text");
@@ -30,6 +32,7 @@
   const state = {
     phase: GAME_STATES.PLAYING,
     levelIndex: 0,
+    score: 0,
     activeRatio: window.HARMONIC_RATIOS[0],
     targets: [],
     mirrors: [],
@@ -140,9 +143,19 @@
 
   function updateHud() {
     const done = state.targets.filter((t) => t.activated).length;
+    const nextTarget = state.targets.find((t) => !t.activated);
+    const inTune = nextTarget && nextTarget.ratioId === state.activeRatio.id;
+
     hudLevel.textContent = `${state.levelIndex + 1} / ${window.LEVELS.length}`;
-    hudRatio.textContent = `${state.activeRatio.label}`;
-    hudRatio.style.color = state.activeRatio.color;
+    if (hudScore) hudScore.textContent = `${state.score}`;
+    if (hudTargetRatio) {
+      hudTargetRatio.textContent = nextTarget ? nextTarget.ratioId : "✓";
+      hudTargetRatio.style.color = nextTarget
+        ? P.getRatioById(nextTarget.ratioId).color
+        : "#52d1b2";
+    }
+    hudRatio.textContent = inTune ? `${state.activeRatio.label} ✓` : `${state.activeRatio.label}`;
+    hudRatio.style.color = inTune ? "#52d1b2" : state.activeRatio.color;
     hudTargets.textContent = `${done} / ${state.targets.length}`;
   }
 
@@ -486,6 +499,7 @@
         if (dist < target.radius + p.radius) {
           if (target.ratioId === p.ratioId) {
             target.activated = true;
+            state.score += 100;
             audio.playGlyphActivate(p.mult);
             addShake(4.2);
             spawnRing(target.x, target.y, p.color, target.radius * 3.1);
@@ -528,6 +542,8 @@
 
   function checkLevelComplete() {
     if (state.targets.every((t) => t.activated)) {
+      state.score += 250;
+      updateHud();
       audio.playLevelComplete();
       if (state.levelIndex + 1 >= window.LEVELS.length) {
         setGameState(GAME_STATES.VICTORY);
