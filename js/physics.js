@@ -29,6 +29,34 @@ window.MonochordPhysics = {
     return this.STRING_LEFT + bridgeT * (this.STRING_RIGHT - this.STRING_LEFT);
   },
 
+  // Mathematical ratio detection: verifies exact string division proportions
+  detectRatio(bridgeX, tolerance = 0.025) {
+    const totalLen = this.STRING_RIGHT - this.STRING_LEFT;
+    const actualFraction = Math.max(0, Math.min(1, (this.STRING_RIGHT - bridgeX) / totalLen));
+    let best = window.HARMONIC_RATIOS[0];
+    let bestError = Infinity;
+
+    for (const r of window.HARMONIC_RATIOS) {
+      const expectedFraction = 1 - r.bridgeT;
+      const err = Math.abs(actualFraction - expectedFraction);
+      if (err < bestError) {
+        bestError = err;
+        best = r;
+      }
+    }
+
+    return {
+      matched: bestError <= tolerance,
+      ratio: best,
+      errorPct: Number((bestError * 100).toFixed(2)),
+      actualFraction,
+    };
+  },
+
+  isExactProportion(activeRatioId, targetRatioId) {
+    return activeRatioId === targetRatioId;
+  },
+
   // Basic vibrating string physics: frequency scales with (1/L) * sqrt(tension)
   computeStringPhysics(activeRatio, tension = 1.0) {
     const lengthFraction = Math.max(0.25, 1 - activeRatio.bridgeT);
