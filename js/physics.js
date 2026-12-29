@@ -130,10 +130,19 @@ window.MonochordPhysics = {
     const distY = entity.y - cy;
     const dist = Math.hypot(distX, distY);
     const minDist = (entity.radius || 14) + pad;
-    if (dist < minDist && dist > 0.0001) {
+    if (dist < minDist) {
+      let nx, ny;
+      if (dist > 0.0001) {
+        nx = distX / dist;
+        ny = distY / dist;
+      } else {
+        const segLen = Math.hypot(dx, dy) || 1;
+        nx = -dy / segLen;
+        ny = dx / segLen;
+      }
       const push = minDist - dist;
-      entity.x += (distX / dist) * push;
-      entity.y += (distY / dist) * push;
+      entity.x += nx * push;
+      entity.y += ny * push;
       return true;
     }
     return false;
@@ -147,10 +156,23 @@ window.MonochordPhysics = {
     const dy = entity.y - closestY;
     const dist = Math.hypot(dx, dy);
     const r = entity.radius || 14;
-    if (dist < r && dist > 0.0001) {
-      const push = r - dist;
-      entity.x += (dx / dist) * push;
-      entity.y += (dy / dist) * push;
+    if (dist < r) {
+      if (dist > 0.0001) {
+        const push = r - dist;
+        entity.x += (dx / dist) * push;
+        entity.y += (dy / dist) * push;
+      } else {
+        // Player center is inside the rect; push out via nearest edge
+        const toLeft = entity.x - rx;
+        const toRight = rx + rw - entity.x;
+        const toTop = entity.y - ry;
+        const toBottom = ry + rh - entity.y;
+        const minEdge = Math.min(toLeft, toRight, toTop, toBottom);
+        if (minEdge === toLeft) entity.x = rx - r;
+        else if (minEdge === toRight) entity.x = rx + rw + r;
+        else if (minEdge === toTop) entity.y = ry - r;
+        else entity.y = ry + rh + r;
+      }
       return true;
     }
     return false;
