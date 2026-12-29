@@ -20,14 +20,21 @@ window.LEVELS = [
     walls: [],
   },
   {
-    name: "The Fifth",
-    hint: "Slide the brass bridge to 3:2 (Fifth) so the pulse matches the teal glyph.",
+    name: "Desert Finale: The Fifth",
+    hint: "Level 2 Finale: Tune to 4:3, 3:2, and 2:1 while desert winds drift your pulses and sentries patrol the central walkway.",
     initialBridge: 0.0,
+    windStrength: 1.0,
     targets: [
-      { x: 480, y: 150, ratioId: "3:2", radius: 30 },
+      { x: 250, y: 155, ratioId: "4:3", radius: 28 },
+      { x: 480, y: 125, ratioId: "3:2", radius: 28 },
+      { x: 740, y: 175, ratioId: "2:1", radius: 28 },
     ],
-    mirrors: [],
-    walls: [],
+    mirrors: [
+      { x: 560, y: 225, angle: -0.45, length: 120 },
+    ],
+    walls: [
+      { x1: 380, y1: 110, x2: 380, y2: 185 },
+    ],
   },
   {
     name: "Angled Echo",
