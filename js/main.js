@@ -9,21 +9,39 @@
   const hintText = document.getElementById("hint-text");
 
   const btnPluck = document.getElementById("btn-pluck");
+  const btnPause = document.getElementById("btn-pause");
   const btnReset = document.getElementById("btn-reset");
   const btnMute = document.getElementById("btn-mute");
   const btnNext = document.getElementById("btn-next");
   const btnReplay = document.getElementById("btn-replay");
 
+  const mainMenu = document.getElementById("main-menu");
+  const levelSelect = document.getElementById("level-select");
+  const levelGrid = document.getElementById("level-grid");
+  const pauseMenu = document.getElementById("pause-menu");
   const levelBanner = document.getElementById("level-banner");
   const bannerTitle = document.getElementById("banner-title");
   const bannerDesc = document.getElementById("banner-desc");
   const victoryBanner = document.getElementById("victory-banner");
+  const victoryScore = document.getElementById("victory-score");
+
+  const btnPlay = document.getElementById("btn-play");
+  const btnOpenLevels = document.getElementById("btn-open-levels");
+  const btnLevelsBack = document.getElementById("btn-levels-back");
+  const btnResume = document.getElementById("btn-resume");
+  const btnPauseRestart = document.getElementById("btn-pause-restart");
+  const btnPauseMenu = document.getElementById("btn-pause-menu");
+  const btnBannerMenu = document.getElementById("btn-banner-menu");
+  const btnVictoryLevels = document.getElementById("btn-victory-levels");
 
   const audio = new window.MonochordAudio();
   const renderer = new window.MonochordRenderer(canvas);
   const P = window.MonochordPhysics;
 
   const GAME_STATES = {
+    MENU: "menu",
+    LEVEL_SELECT: "level_select",
+    PAUSED: "paused",
     PLAYING: "playing",
     LEVEL_COMPLETE: "level_complete",
     VICTORY: "victory",
@@ -91,18 +109,21 @@
   function setGameState(nextPhase) {
     state.phase = nextPhase;
     state.levelCompleted = nextPhase !== GAME_STATES.PLAYING;
+    if (mainMenu) mainMenu.classList.toggle("hidden", nextPhase !== GAME_STATES.MENU);
+    if (levelSelect) levelSelect.classList.toggle("hidden", nextPhase !== GAME_STATES.LEVEL_SELECT);
+    if (pauseMenu) pauseMenu.classList.toggle("hidden", nextPhase !== GAME_STATES.PAUSED);
+    levelBanner.classList.toggle("hidden", nextPhase !== GAME_STATES.LEVEL_COMPLETE);
+    victoryBanner.classList.toggle("hidden", nextPhase !== GAME_STATES.VICTORY);
+
     if (nextPhase === GAME_STATES.PLAYING) {
-      levelBanner.classList.add("hidden");
-      victoryBanner.classList.add("hidden");
       state.camera.targetZoom = 1.0;
     } else if (nextPhase === GAME_STATES.LEVEL_COMPLETE) {
       state.camera.targetZoom = 1.025;
-      levelBanner.classList.remove("hidden");
-      victoryBanner.classList.add("hidden");
     } else if (nextPhase === GAME_STATES.VICTORY) {
       state.camera.targetZoom = 1.03;
-      victoryBanner.classList.remove("hidden");
-      levelBanner.classList.add("hidden");
+      if (victoryScore) {
+        victoryScore.textContent = `All harmonic chambers awakened · Final Score: ${state.score}`;
+      }
     }
   }
 
@@ -274,6 +295,12 @@
   canvas.addEventListener("pointercancel", endPointer);
 
   btnPluck.addEventListener("click", () => pluck(0.85, 0));
+  if (btnPause) {
+    btnPause.addEventListener("click", () => {
+      if (state.phase === GAME_STATES.PLAYING) setGameState(GAME_STATES.PAUSED);
+      else if (state.phase === GAME_STATES.PAUSED) setGameState(GAME_STATES.PLAYING);
+    });
+  }
   btnReset.addEventListener("click", () => loadLevel(state.levelIndex));
   btnMute.addEventListener("click", () => {
     const muted = audio.toggleMute();
@@ -284,7 +311,31 @@
       loadLevel(state.levelIndex + 1);
     }
   });
-  btnReplay.addEventListener("click", () => loadLevel(0));
+  btnReplay.addEventListener("click", () => {
+    state.score = 0;
+    loadLevel(0);
+  });
+
+  if (btnPlay) btnPlay.addEventListener("click", () => loadLevel(state.levelIndex));
+  if (btnOpenLevels) btnOpenLevels.addEventListener("click", () => setGameState(GAME_STATES.LEVEL_SELECT));
+  if (btnLevelsBack) btnLevelsBack.addEventListener("click", () => setGameState(GAME_STATES.MENU));
+  if (btnResume) btnResume.addEventListener("click", () => setGameState(GAME_STATES.PLAYING));
+  if (btnPauseRestart) btnPauseRestart.addEventListener("click", () => loadLevel(state.levelIndex));
+  if (btnPauseMenu) btnPauseMenu.addEventListener("click", () => setGameState(GAME_STATES.MENU));
+  if (btnBannerMenu) btnBannerMenu.addEventListener("click", () => setGameState(GAME_STATES.MENU));
+  if (btnVictoryLevels) btnVictoryLevels.addEventListener("click", () => setGameState(GAME_STATES.LEVEL_SELECT));
+
+  // Populate level selection buttons
+  if (levelGrid) {
+    levelGrid.innerHTML = "";
+    window.LEVELS.forEach((lvl, idx) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = `${idx + 1}. ${lvl.name}`;
+      b.addEventListener("click", () => loadLevel(idx));
+      levelGrid.appendChild(b);
+    });
+  }
 
   window.addEventListener("keydown", (e) => {
     state.keys[e.code] = true;
@@ -566,5 +617,6 @@
   }
 
   loadLevel(0);
+  setGameState(GAME_STATES.MENU);
   requestAnimationFrame(loop);
 })();

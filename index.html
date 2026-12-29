@@ -39,7 +39,8 @@
 
       <div class="hud-actions">
         <button id="btn-pluck" class="btn primary" title="Pluck string (Space)">Pluck</button>
-        <button id="btn-reset" class="btn" title="Reset level (R)">Reset</button>
+        <button id="btn-pause" class="btn" title="Pause game (P / Esc)">Pause</button>
+        <button id="btn-reset" class="btn" title="Restart level (R)">Restart</button>
         <button id="btn-mute" class="btn icon-btn" title="Toggle audio (M)" aria-label="Toggle audio">🔊</button>
       </div>
     </header>
@@ -47,21 +48,53 @@
     <main class="stage">
       <canvas id="game-canvas" width="960" height="600"></canvas>
 
+      <div id="main-menu" class="overlay-card" role="dialog" aria-live="polite">
+        <p class="eyebrow">G1406 · ACOUSTIC PUZZLE</p>
+        <h2>Glyph Monochord</h2>
+        <p class="muted">Divide the ancient strings, awaken the glowing glyphs, and harmonize the sandstone court.</p>
+        <div class="overlay-actions">
+          <button id="btn-play" class="btn primary">Play</button>
+          <button id="btn-open-levels" class="btn">Select Level</button>
+        </div>
+      </div>
+
+      <div id="level-select" class="overlay-card hidden" role="dialog" aria-live="polite">
+        <p class="eyebrow">CHAMBERS</p>
+        <h2>Select Level</h2>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="overlay-actions">
+          <button id="btn-levels-back" class="btn">Back</button>
+        </div>
+      </div>
+
+      <div id="pause-menu" class="overlay-card hidden" role="dialog" aria-live="polite">
+        <p class="eyebrow">PAUSED</p>
+        <h2>Sanctuary Stillness</h2>
+        <p class="muted">Take a breath in the desert wind.</p>
+        <div class="overlay-actions">
+          <button id="btn-resume" class="btn primary">Resume</button>
+          <button id="btn-pause-restart" class="btn">Restart</button>
+          <button id="btn-pause-menu" class="btn">Main Menu</button>
+        </div>
+      </div>
+
       <div id="level-banner" class="overlay-card hidden" role="dialog" aria-live="polite">
         <p class="eyebrow">HARMONIC ALIGNMENT</p>
         <h2 id="banner-title">Level Complete</h2>
         <p id="banner-desc" class="muted">The glyph resonates in tune.</p>
         <div class="overlay-actions">
           <button id="btn-next" class="btn primary">Next Level</button>
+          <button id="btn-banner-menu" class="btn">Menu</button>
         </div>
       </div>
 
       <div id="victory-banner" class="overlay-card hidden" role="dialog" aria-live="polite">
         <p class="eyebrow">G1406 COMPLETE</p>
         <h2>Monochord Mastered</h2>
-        <p class="muted">All harmonic chambers have been awakened.</p>
+        <p id="victory-score" class="muted">All harmonic chambers have been awakened.</p>
         <div class="overlay-actions">
           <button id="btn-replay" class="btn primary">Play Again</button>
+          <button id="btn-victory-levels" class="btn">Levels</button>
         </div>
       </div>
     </main>

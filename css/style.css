@@ -168,19 +168,37 @@ body {
 .overlay-card {
   position: absolute;
   inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  width: min(360px, 88%);
+  transform: translate(-50%, -50%) scale(1);
+  width: min(390px, 90%);
   padding: 26px 24px;
   text-align: center;
-  background: rgba(20, 24, 31, 0.94);
-  border: 1px solid rgba(224, 184, 108, 0.45);
+  background: rgba(24, 18, 13, 0.94);
+  border: 1px solid rgba(224, 184, 108, 0.5);
   border-radius: 16px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(10px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .overlay-card.hidden {
   display: none;
+  opacity: 0;
+  transform: translate(-50%, -46%) scale(0.96);
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
 }
 
 .eyebrow {
@@ -202,9 +220,7 @@ body {
   line-height: 1.45;
 }
 
-.overlay-actions {
-  margin-top: 18px;
-}
+/* spacing handled above */
 
 .hint-bar {
   width: min(960px, 100%);
