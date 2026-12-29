@@ -10,10 +10,11 @@ window.HARMONIC_RATIOS = [
 window.LEVELS = [
   {
     name: "First Resonance",
-    hint: "Pull down the golden string and release (or press Space) to awaken the 1:1 Root glyph.",
+    hint: "Level 1: Keep the bridge at 1:1 (Root) and pluck the string (Space or pull down) to ring the glyph above. Calm desert — no wind.",
     initialBridge: 0.0,
+    windStrength: 0.0,
     targets: [
-      { x: 480, y: 170, ratioId: "1:1", radius: 30 },
+      { x: 480, y: 175, ratioId: "1:1", radius: 34 },
     ],
     mirrors: [],
     walls: [],
